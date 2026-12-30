@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#081448" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>MIDGAR FOCUS · Daily Quest Log</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+
+  <style>
+    :root {
+      --bg-void: #020514;
+      --win-top: #0c1f6e;
+      --win-mid: #071247;
+      --win-bot: #02061e;
+      --border-outer: #d7e6ff;
+      --border-inner: #5b7ec9;
+      --text-main: #f4f8ff;
+      --text-cyan: #5ce6ff;
+      --text-gold: #ffd859;
+      --text-muted: #93abd9;
+      --materia-red: #ff4757;
+      --materia-red-glow: rgba(255, 71, 87, 0.48);
+      --materia-green: #2ed573;
+      --materia-green-glow: rgba(46, 213, 115, 0.48);
+      --materia-yellow: #ffa502;
+      --materia-yellow-glow: rgba(255, 165, 2, 0.48);
+      --limit-pink: #ff6bcb;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    body {
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(28, 68, 196, 0.32), transparent 60%),
+        linear-gradient(180deg, #030822 0%, #01030c 100%);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      padding: calc(10px + env(safe-area-inset-top)) 12px calc(28px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+    }
+
+    .ff7-window {
+      background: linear-gradient(180deg, var(--win-top) 0%, var(--win-mid) 48%, var(--win-bot) 100%);
+      border: 2px solid var(--border-outer);
+      border-radius: 7px;
+      box-shadow:
+        inset 0 0 0 1.5px var(--border-inner),
+        0 6px 18px rgba(0, 0, 0, 0.72);
+      position: relative;
+    }
+
+    .hud-card {
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .hud-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .soldier-badge {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .rank-emblem {
+      width: 40px;
+      height: 40px;
+      border-radius: 6px;
+      border: 1.5px solid var(--text-cyan);
+      background: radial-gradient(circle at 35% 30%, #2457d6, #06103b);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 13px;
+      color: var(--text-gold);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+      box-shadow: 0 0 10px rgba(92, 230, 255, 0.35);
+      flex-shrink: 0;
+    }
+
+    .soldier-info {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+      min-width: 0;
+    }
+
+    .soldier-title {
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--text-cyan);
+      text-transform: uppercase;
+    }
+
+    .soldier-level {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .date-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .cmd-chip {
+      background: rgba(4, 12, 48, 0.88);
+      border: 1.5px solid #8eb4ff;
+      color: var(--text-main);
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .cmd-chip:active {
+      transform: scale(0.95);
+    }
+
+    .cmd-chip.active-sfx {
+      border-color: var(--text-cyan);
+      color: var(--text-cyan);
+    }
+
+    .gauges-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .gauge-box {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .gauge-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+
+    .gauge-label-exp { color: var(--text-cyan); }
+    .gauge-label-limit { color: var(--limit-pink); }
+
+    .gauge-track {
+      height: 8px;
+      background: #020518;
+      border: 1px solid #6b8fd9;
+      border-radius: 2px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .gauge-fill-exp {
+      height: 100%;
+      background: linear-gradient(90deg, #1d7dfa, #5ce6ff);
+      width: 0%;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .gauge-fill-limit {
+      height: 100%;
+      background: linear-gradient(90deg, #c93b9b, #ff79c6, #ffd859);
+      width: 0%;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .gauge-fill-limit.ready {
+      animation: limitPulse 0.8s infinite alternate;
+    }
+
+    @keyframes limitPulse {
+      from { filter: brightness(1); }
+      to { filter: brightness(1.45); box-shadow: 0 0 10px #ff79c6; }
+    }
+
+    .limit-btn {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 5px;
+      border: 2px solid var(--text-gold);
+      background: linear-gradient(90deg, #4b1048, #8c1d6b, #4b1048);
+      color: var(--text-gold);
+      font-weight: 900;
+      font-size: 13px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 0 16px rgba(255, 107, 203, 0.55);
+      animation: limitBtnGlow 0.9s infinite alternate;
+    }
+
+    .limit-btn.visible {
+      display: flex;
+    }
+
+    @keyframes limitBtnGlow {
+      from { transform: scale(1); }
+      to { transform: scale(1.015); box-shadow: 0 0 22px rgba(255, 216, 89, 0.75); }
+    }
+
+    .nav-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .nav-tab {
+      padding: 9px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      cursor: pointer;
+      position: relative;
+    }
+
+    .nav-tab.active {
+      color: var(--text-gold);
+      border-color: var(--text-gold);
+    }
+
+    .nav-tab.active::before {
+      content: "▶";
+      position: absolute;
+      left: 10px;
+      color: var(--text-main);
+      font-size: 10px;
+      animation: cursorBlink 0.9s infinite;
+    }
+
+    @keyframes cursorBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .week-strip {
+      padding: 8px 10px;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+
+    .day-cell {
+      background: rgba(2, 6, 26, 0.72);
+      border: 1px solid #35508f;
+      border-radius: 5px;
+      padding: 5px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .day-cell.selected {
+      border-color: var(--text-cyan);
+      background: rgba(24, 62, 168, 0.68);
+      color: var(--text-main);
+      font-weight: 800;
+    }
+
+    .day-cell.is-today .day-name {
+      color: var(--text-gold);
+    }
+
+    .day-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #243769;
+    }
+
+    .day-dot.has-tasks {
+      background: var(--text-cyan);
+      box-shadow: 0 0 6px var(--text-cyan);
+    }
+
+    .day-dot.cleared {
+      background: var(--materia-green);
+      box-shadow: 0 0 6px var(--materia-green);
+    }
+
+    .capture-panel {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .capture-row {
+      display: flex;
+      gap: 7px;
+    }
+
+    .quest-input {
+      flex: 1;
+      background: #02061c;
+      border: 1.5px solid #6b92e0;
+      border-radius: 5px;
+      padding: 10px 11px;
+      color: var(--text-main);
+      font-size: 14px;
+      outline: none;
+      user-select: text;
+    }
+
+    .quest-input::placeholder {
+      color: #6680b8;
+    }
+
+    .quest-input:focus {
+      border-color: var(--text-cyan);
+    }
+
+    .add-btn {
+      background: linear-gradient(180deg, #1b56d6, #0d328f);
+      border: 1.5px solid var(--border-outer);
+      border-radius: 5px;
+      color: var(--text-main);
+      font-weight: 800;
+      font-size: 12.5px;
+      padding: 0 14px;
+      cursor: pointer;
+    }
+
+    .add-btn:active {
+      transform: scale(0.96);
+    }
+
+    .capture-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tier-selector {
+      display: flex;
+      gap: 5px;
+    }
+
+    .tier-pill {
+      background: rgba(2, 6, 26, 0.85);
+      border: 1px solid #4868ad;
+      color: var(--text-muted);
+      border-radius: 4px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    .tier-pill.active[data-tier="top3"] {
+      border-color: var(--materia-red);
+      color: #ffd6da;
+      background: rgba(255, 71, 87, 0.22);
+    }
+
+    .tier-pill.active[data-tier="queue"] {
+      border-color: var(--materia-green);
+      color: #d4ffe5;
+      background: rgba(46, 213, 115, 0.22);
+    }
+
+    .tier-pill.active[data-tier="quick"] {
+      border-color: var(--materia-yellow);
+      color: #fff0cc;
+      background: rgba(255, 165, 2, 0.22);
+    }
+
+    .orb {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .orb-red { background: radial-gradient(circle at 30% 30%, #ff9aa2, var(--materia-red)); box-shadow: 0 0 6px var(--materia-red-glow); }
+    .orb-green { background: radial-gradient(circle at 30% 30%, #9effc4, var(--materia-green)); box-shadow: 0 0 6px var(--materia-green-glow); }
+    .orb-yellow { background: radial-gradient(circle at 30% 30%, #ffe29a, var(--materia-yellow)); box-shadow: 0 0 6px var(--materia-yellow-glow); }
+
+    .repeat-toggle-btn {
+      background: rgba(2, 6, 26, 0.85);
+      border: 1px solid #6b92e0;
+      color: var(--text-cyan);
+      border-radius: 4px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .alarm-drawer {
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(110, 148, 224, 0.35);
+    }
+
+    .alarm-drawer.open {
+      display: flex;
+    }
+
+    .preset-row {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .preset-chip {
+      background: #030926;
+      border: 1px solid #4868ad;
+      color: var(--text-muted);
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .preset-chip.active {
+      border-color: var(--text-gold);
+      color: var(--text-gold);
+      background: rgba(255, 216, 89, 0.14);
+    }
+
+    .days-row {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+
+    .day-pill {
+      height: 30px;
+      border-radius: 4px;
+      border: 1px solid #4868ad;
+      background: #030926;
+      color: var(--text-muted);
+      font-weight: 800;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    .day-pill.active {
+      background: linear-gradient(180deg, #1b56d6, #0d328f);
+      border-color: var(--text-cyan);
+      color: var(--text-main);
+    }
+
+    .bucket-window {
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bucket-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(120, 158, 235, 0.3);
+      padding-bottom: 6px;
+    }
+
+    .bucket-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .bucket-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .quest-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .empty-slot {
+      font-size: 12px;
+      color: #6b85bd;
+      font-style: italic;
+      padding: 6px 4px;
+    }
+
+    .quest-item {
+      background: rgba(2, 6, 26, 0.75);
+      border: 1px solid #3c5ca3;
+      border-radius: 5px;
+      padding: 8px 9px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      transition: transform 0.15s ease, opacity 0.2s ease, border-color 0.2s ease;
+    }
+
+    .quest-item.completed {
+      opacity: 0.56;
+      border-color: #263b6e;
+    }
+
+    .quest-item.completed .quest-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .materia-check {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid #8eb4ff;
+      background: #030926;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      position: relative;
+      transition: transform 0.12s ease;
+    }
+
+    .materia-check:active {
+      transform: scale(0.88);
+    }
+
+    .materia-check[data-tier="top3"] { border-color: var(--materia-red); }
+    .materia-check[data-tier="queue"] { border-color: var(--materia-green); }
+    .materia-check[data-tier="quick"] { border-color: var(--materia-yellow); }
+
+    .quest-item.completed .materia-check[data-tier="top3"] {
+      background: radial-gradient(circle at 35% 30%, #ff9aa2, var(--materia-red));
+      box-shadow: 0 0 10px var(--materia-red-glow);
+    }
+
+    .quest-item.completed .materia-check[data-tier="queue"] {
+      background: radial-gradient(circle at 35% 30%, #9effc4, var(--materia-green));
+      box-shadow: 0 0 10px var(--materia-green-glow);
+    }
+
+    .quest-item.completed .materia-check[data-tier="quick"] {
+      background: radial-gradient(circle at 35% 30%, #ffe29a, var(--materia-yellow));
+      box-shadow: 0 0 10px var(--materia-yellow-glow);
+    }
+
+    .materia-check::after {
+      content: "✓";
+      color: #02061c;
+      font-weight: 900;
+      font-size: 13px;
+      opacity: 0;
+    }
+
+    .quest-item.completed .materia-check::after {
+      opacity: 1;
+    }
+
+    .quest-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .quest-text {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .quest-tags {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .sched-badge {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-cyan);
+      background: rgba(92, 230, 255, 0.12);
+      border: 1px solid rgba(92, 230, 255, 0.35);
+      border-radius: 3px;
+      padding: 1px 5px;
+    }
+
+    .exp-badge {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-gold);
+    }
+
+    .item-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      background: rgba(8, 20, 72, 0.85);
+      border: 1px solid #4c6eb8;
+      color: var(--text-muted);
+      border-radius: 4px;
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+      color: var(--text-main);
+    }
+
+    .alarm-switch {
+      width: 42px;
+      height: 24px;
+      border-radius: 12px;
+      background: #0a143d;
+      border: 1.5px solid #5677bf;
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.2s ease;
+    }
+
+    .alarm-switch.on {
+      background: #135e46;
+      border-color: var(--materia-green);
+    }
+
+    .alarm-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #d7e6ff;
+      transition: transform 0.2s ease;
+    }
+
+    .alarm-switch.on::after {
+      transform: translateX(18px);
+      background: #9effc4;
+    }
+
+    .float-exp {
+      position: fixed;
+      pointer-events: none;
+      font-weight: 900;
+      font-size: 14px;
+      color: var(--text-gold);
+      text-shadow: 0 2px 6px #000, 0 0 10px rgba(255, 216, 89, 0.8);
+      z-index: 999;
+      animation: floatUp 0.95s ease-out forwards;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(0.9); }
+      100% { opacity: 0; transform: translateY(-42px) scale(1.12); }
+    }
+
+    .flash-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle, rgba(255,255,255,0.88), rgba(92,230,255,0.38), transparent 75%);
+      opacity: 0;
+      z-index: 950;
+    }
+
+    .flash-overlay.active {
+      animation: screenFlash 0.65s ease-out;
+    }
+
+    @keyframes screenFlash {
+      0% { opacity: 0.95; }
+      100% { opacity: 0; }
+    }
+
+    .ff7-toast {
+      position: fixed;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: linear-gradient(180deg, #10298a, #040b30);
+      border: 2px solid var(--border-outer);
+      color: var(--text-gold);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 980;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85);
+    }
+
+    .ff7-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(1, 3, 14, 0.82);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+      z-index: 900;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 460px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      animation: sheetSlideUp 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes sheetSlideUp {
+      from { transform: translateY(26px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-title {
+      font-size: 13.5px;
+      font-weight: 900;
+      color: var(--text-gold);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .backup-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-block {
+      padding: 10px;
+      border-radius: 5px;
+      border: 1.5px solid var(--border-outer);
+      background: linear-gradient(180deg, #1644b0, #092169);
+      color: var(--text-main);
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .btn-block:active {
+      transform: scale(0.97);
+    }
+
+    .btn-block.secondary {
+      background: rgba(4, 11, 44, 0.9);
+      border-color: #6b92e0;
+      color: var(--text-cyan);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="flash-overlay" id="flashOverlay"></div>
+  <div class="ff7-toast" id="toast"></div>
+
+  <main class="app-shell">
+    <!-- Top SOLDIER Command HUD -->
+    <section class="ff7-window hud-card">
+      <div class="hud-top-row">
+        <div class="soldier-badge">
+          <div class="rank-emblem" id="rankEmblem">LV 1</div>
+          <div class="soldier-info">
+            <div class="soldier-title" id="soldierRankTitle">SOLDIER · 3RD CLASS</div>
+            <div class="soldier-level">
+              <span id="doneCounter">0 / 0 Quests</span>
+            </div>
+            <div class="date-sub" id="realDateLabel">Loading clock...</div>
+          </div>
+        </div>
+        <div class="hud-actions">
+          <button class="cmd-chip active-sfx" id="sfxToggleBtn" title="Toggle PS1 Sound Effects">🔊 SFX</button>
+          <button class="cmd-chip" id="openSaveBtn" title="Save Crystal Backup">💎 Save</button>
+        </div>
+      </div>
+
+      <div class="gauges-grid">
+        <div class="gauge-box">
+          <div class="gauge-label-row">
+            <span class="gauge-label-exp">EXP</span>
+            <span id="expText" style="color: var(--text-muted);">0 / 300</span>
+          </div>
+          <div class="gauge-track">
+            <div class="gauge-fill-exp" id="expFill"></div>
+          </div>
+        </div>
+        <div class="gauge-box">
+          <div class="gauge-label-row">
+            <span class="gauge-label-limit">LIMIT</span>
+            <span id="limitText" style="color: var(--text-muted);">0%</span>
+          </div>
+          <div class="gauge-track">
+            <div class="gauge-fill-limit" id="limitFill"></div>
+          </div>
+        </div>
+      </div>
+
+      <button class="limit-btn" id="limitBreakBtn">⚡ LIMIT BREAK · OMNISLASH ⚡</button>
+    </section>
+
+    <!-- Main View Switcher -->
+    <nav class="nav-bar">
+      <div class="ff7-window nav-tab active" data-tab="today">BATTLE LOG</div>
+      <div class="ff7-window nav-tab" data-tab="routines">MATERIA ALARMS</div>
+    </nav>
+
+    <!-- 7-Day Real Calendar Strip -->
+    <section class="ff7-window week-strip" id="weekStrip"></section>
+
+    <!-- Quick Add Quest Bar -->
+    <section class="ff7-window capture-panel">
+      <div class="capture-row">
+        <input
+          type="text"
+          id="questInput"
+          class="quest-input"
+          placeholder="New quest or mission objective..."
+          autocomplete="off"
+        />
+        <button class="add-btn" id="addQuestBtn">EQUIP</button>
+      </div>
+
+      <div class="capture-controls">
+        <div class="tier-selector" id="tierSelector">
+          <button type="button" class="tier-pill active" data-tier="top3">
+            <span class="orb orb-red"></span> Top 3
+          </button>
+          <button type="button" class="tier-pill" data-tier="queue">
+            <span class="orb orb-green"></span> Queue
+          </button>
+          <button type="button" class="tier-pill" data-tier="quick">
+            <span class="orb orb-yellow"></span> &lt;5m
+          </button>
+        </div>
+
+        <button type="button" class="repeat-toggle-btn" id="repeatToggleBtn">↻ Once ▾</button>
+      </div>
+
+      <!-- Android Alarm-Style Day Picker -->
+      <div class="alarm-drawer" id="alarmDrawer">
+        <div class="preset-row">
+          <button type="button" class="preset-chip active" data-preset="once">Once</button>
+          <button type="button" class="preset-chip" data-preset="daily">Daily</button>
+          <button type="button" class="preset-chip" data-preset="weekdays">Mon–Fri</button>
+          <button type="button" class="preset-chip" data-preset="weekends">Weekends</button>
+        </div>
+        <div class="days-row" id="newDaysRow">
+          <button type="button" class="day-pill" data-day="1">M</button>
+          <button type="button" class="day-pill" data-day="2">T</button>
+          <button type="button" class="day-pill" data-day="3">W</button>
+          <button type="button" class="day-pill" data-day="4">T</button>
+          <button type="button" class="day-pill" data-day="5">F</button>
+          <button type="button" class="day-pill" data-day="6">S</button>
+          <button type="button" class="day-pill" data-day="0">S</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Battle Log (Today / Selected Day View) -->
+    <div id="todayView" style="display: flex; flex-direction: column; gap: 10px;">
+      <section class="ff7-window bucket-window">
+        <div class="bucket-header">
+          <div class="bucket-title"><span class="orb orb-red"></span> Summon · Must-Do (Top 3)</div>
+          <div class="bucket-meta" id="top3Count">0 / 3</div>
+        </div>
+        <div class="quest-list" id="list-top3"></div>
+      </section>
+
+      <section class="ff7-window bucket-window">
+        <div class="bucket-header">
+          <div class="bucket-title"><span class="orb orb-green"></span> Magic · Today's Queue</div>
+          <div class="bucket-meta" id="queueCount">0</div>
+        </div>
+        <div class="quest-list" id="list-queue"></div>
+      </section>
+
+      <section class="ff7-window bucket-window">
+        <div class="bucket-header">
+          <div class="bucket-title"><span class="orb orb-yellow"></span> Command · Quick Wins (&lt;5m)</div>
+          <div class="bucket-meta" id="quickCount">0</div>
+        </div>
+        <div class="quest-list" id="list-quick"></div>
+      </section>
+    </div>
+
+    <!-- Materia Alarms (All Recurring Schedules) -->
+    <div id="routinesView" class="hidden">
+      <section class="ff7-window bucket-window">
+        <div class="bucket-header">
+          <div class="bucket-title"><span class="orb orb-green"></span> Equipped Materia Schedules</div>
+          <div class="bucket-meta" id="routinesCount">0 Active</div>
+        </div>
+        <div class="quest-list" id="routinesList"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Edit Quest Bottom-Sheet Modal -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="ff7-window modal-card">
+      <div class="modal-title">
+        <span>Modify Materia Quest</span>
+        <button class="cmd-chip" id="closeEditBtn">✕</button>
+      </div>
+      <input type="text" id="editTitleInput" class="quest-input" />
+      <div class="tier-selector" id="editTierSelector">
+        <button type="button" class="tier-pill" data-tier="top3"><span class="orb orb-red"></span> Top 3</button>
+        <button type="button" class="tier-pill" data-tier="queue"><span class="orb orb-green"></span> Queue</button>
+        <button type="button" class="tier-pill" data-tier="quick"><span class="orb orb-yellow"></span> &lt;5m</button>
+      </div>
+      <div style="font-size: 11px; color: var(--text-cyan); font-weight: 700;">Recurring Days (leave empty for One-Off):</div>
+      <div class="days-row" id="editDaysRow">
+        <button type="button" class="day-pill" data-day="1">M</button>
+        <button type="button" class="day-pill" data-day="2">T</button>
+        <button type="button" class="day-pill" data-day="3">W</button>
+        <button type="button" class="day-pill" data-day="4">T</button>
+        <button type="button" class="day-pill" data-day="5">F</button>
+        <button type="button" class="day-pill" data-day="6">S</button>
+        <button type="button" class="day-pill" data-day="0">S</button>
+      </div>
+      <div class="backup-actions">
+        <button type="button" class="btn-block secondary" id="deleteQuestBtn" style="color: #ff7b89; border-color: #ff7b89;">Delete</button>
+        <button type="button" class="btn-block" id="saveEditBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save Crystal (JSON Export / Import) Modal -->
+  <div class="modal-backdrop" id="saveModal">
+    <div class="ff7-window modal-card">
+      <div class="modal-title">
+        <span>💎 Save Crystal · Memory Card</span>
+        <button class="cmd-chip" id="closeSaveBtn">✕</button>
+      </div>
+      <p style="margin: 0; font-size: 12px; color: var(--text-muted); line-height: 1.45;">
+        Your progress auto-saves offline on this device. Export a JSON Save File anytime to back up your SOLDIER level, EXP, and recurring schedules.
+      </p>
+      <div class="backup-actions">
+        <button type="button" class="btn-block" id="exportJsonBtn">⬇ Export Save (.json)</button>
+        <button type="button" class="btn-block secondary" id="importJsonBtn">⬆ Load Save (.json)</button>
+      </div>
+      <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" />
+    </div>
+  </div>
+
+  <script>
+    // Register PWA Service Worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // --- Web Audio PS1 FF7 Synthesizer ---
+    class PS1Synth {
+      constructor() {
+        this.ctx = null;
+        this.muted = localStorage.getItem('midgar_muted') === '1';
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+      tone(freq, type, duration, delay = 0, vol = 0.08, filterFreq = null) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+        if (filterFreq) {
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(filterFreq, now);
+          osc.connect(filter);
+          filter.connect(gain);
+        } else {
+          osc.connect(gain);
+        }
+
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+      cursor() {
+        this.tone(1060, 'triangle', 0.048, 0, 0.11, 2400);
+        this.tone(1060, 'square', 0.032, 0, 0.032, 2200);
+      }
+      cancel() {
+        this.tone(540, 'triangle', 0.042, 0, 0.095, 1900);
+        this.tone(440, 'triangle', 0.055, 0.034, 0.095, 1800);
+      }
+      equip() {
+        this.tone(523.25, 'triangle', 0.09, 0, 0.09);
+        this.tone(659.25, 'triangle', 0.09, 0.06, 0.09);
+        this.tone(1046.5, 'triangle', 0.16, 0.12, 0.09);
+      }
+      complete(tier) {
+        if (tier === 'top3') {
+          [440, 554.37, 659.25, 880, 1108.73].forEach((f, i) => {
+            this.tone(f, 'triangle', 0.18, i * 0.055, 0.09);
+          });
+        } else {
+          this.tone(587.33, 'triangle', 0.1, 0, 0.08);
+          this.tone(880, 'triangle', 0.18, 0.07, 0.08);
+        }
+      }
+      fanfare() {
+        const notes = [
+          [523.25, 0.11, 0.00],
+          [523.25, 0.11, 0.12],
+          [523.25, 0.11, 0.24],
+          [523.25, 0.28, 0.36],
+          [415.30, 0.26, 0.66],
+          [466.16, 0.26, 0.94],
+          [523.25, 0.18, 1.22],
+          [466.16, 0.12, 1.44],
+          [523.25, 0.45, 1.58]
+        ];
+        notes.forEach(([f, d, t]) => this.tone(f, 'square', d, t, 0.065));
+      }
+      error() {
+        this.tone(190, 'sawtooth', 0.12, 0, 0.06);
+        this.tone(150, 'sawtooth', 0.15, 0.08, 0.06);
+      }
+    }
+
+    const sfx = new PS1Synth();
+
+    // --- Date Utilities (Real Local Clock) ---
+    function getLocalDateKey(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDateKey(key) {
+      const [y, m, d] = key.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatDisplayDate(key) {
+      const dt = parseDateKey(key);
+      return dt.toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      });
+    }
+
+    // --- App State ---
+    const STORAGE_KEY = 'midgar_focus_pwa_v1';
+    const TIER_REWARDS = {
+      top3: { exp: 150, limit: 35 },
+      queue: { exp: 75, limit: 18 },
+      quick: { exp: 35, limit: 10 }
+    };
+
+    let state = loadState();
+    let selectedDateKey = getLocalDateKey();
+    let activeTab = 'today';
+    let newTier = 'top3';
+    let newDays = [];
+    let editingId = null;
+    let editTier = 'queue';
+    let editDays = [];
+
+    function loadState() {
+      const today = getLocalDateKey();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            lastActiveDate: parsed.lastActiveDate || today,
+            exp: Number(parsed.exp) || 0,
+            limit: Number(parsed.limit) || 0,
+            tasks: Array.isArray(parsed.tasks) ? parsed.tasks : []
+          };
+        }
+      } catch (e) {}
+      return {
+        lastActiveDate: today,
+        exp: 0,
+        limit: 0,
+        tasks: []
+      };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function runMidnightRollover(targetDateKey) {
+      state.tasks = state.tasks
+        .filter(t => {
+          const isRecurring = Array.isArray(t.days) && t.days.length > 0;
+          if (isRecurring) return true;
+          return !t.completed;
+        })
+        .map(t => {
+          const isRecurring = Array.isArray(t.days) && t.days.length > 0;
+          if (isRecurring) {
+            return { ...t, completed: false };
+          }
+          return t;
+        });
+      state.limit = 0;
+      state.lastActiveDate = targetDateKey;
+      selectedDateKey = targetDateKey;
+      saveState();
+      showToast('MIDNIGHT ROLLOVER · MATERIA RESET');
+    }
+
+    function checkMidnightRollover() {
+      const realToday = getLocalDateKey();
+      if (state.lastActiveDate !== realToday) {
+        runMidnightRollover(realToday);
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+    }
+
+    function spawnFloatingExp(x, y, text) {
+      const el = document.createElement('div');
+      el.className = 'float-exp';
+      el.textContent = text;
+      el.style.left = `${Math.min(window.innerWidth - 95, Math.max(12, x - 25))}px`;
+      el.style.top = `${Math.max(20, y - 14)}px`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 960);
+    }
+
+    function triggerScreenFlash() {
+      const ov = document.getElementById('flashOverlay');
+      ov.classList.remove('active');
+      void ov.offsetWidth;
+      ov.classList.add('active');
+    }
+
+    function getLevelStats(totalExp) {
+      let level = 1;
+      let rem = totalExp;
+      let req = 300;
+      while (rem >= req) {
+        rem -= req;
+        level++;
+        req = Math.round(req * 1.18);
+      }
+      let rank = 'SOLDIER · 3RD CLASS';
+      if (level >= 10) rank = 'SOLDIER · 1ST CLASS';
+      else if (level >= 5) rank = 'SOLDIER · 2ND CLASS';
+      return { level, currentExp: rem, nextExp: req, rank };
+    }
+
+    function formatDaysLabel(days) {
+      if (!days || days.length === 0) return 'Once';
+      const sorted = [...days].sort((a, b) => a - b);
+      const key = sorted.join(',');
+      if (key === '0,1,2,3,4,5,6') return 'Daily';
+      if (key === '1,2,3,4,5') return 'Mon–Fri';
+      if (key === '0,6') return 'Weekends';
+      const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const order = [1, 2, 3, 4, 5, 6, 0];
+      return order.filter(d => days.includes(d)).map(d => names[d]).join('·');
+    }
+
+    function isTaskVisibleOnDate(task, dateKey) {
+      const isRecurring = Array.isArray(task.days) && task.days.length > 0;
+      if (!isRecurring) {
+        return dateKey === getLocalDateKey();
+      }
+      if (task.enabled === false) return false;
+      const dow = parseDateKey(dateKey).getDay();
+      return task.days.includes(dow);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function renderAll() {
+      checkMidnightRollover();
+      const realToday = getLocalDateKey();
+      const isToday = selectedDateKey === realToday;
+
+      const { level, currentExp, nextExp, rank } = getLevelStats(state.exp);
+      document.getElementById('rankEmblem').textContent = `LV ${level}`;
+      document.getElementById('soldierRankTitle').textContent = rank;
+      document.getElementById('expText').textContent = `${currentExp} / ${nextExp}`;
+      document.getElementById('expFill').style.width = `${Math.min(100, (currentExp / nextExp) * 100)}%`;
+
+      const limitPct = Math.min(100, state.limit);
+      document.getElementById('limitText').textContent = `${limitPct}%`;
+      const limitFill = document.getElementById('limitFill');
+      limitFill.style.width = `${limitPct}%`;
+      limitFill.classList.toggle('ready', limitPct >= 100);
+      document.getElementById('limitBreakBtn').classList.toggle('visible', limitPct >= 100);
+
+      const sfxBtn = document.getElementById('sfxToggleBtn');
+      sfxBtn.textContent = sfx.muted ? '🔇 MUTE' : '🔊 SFX';
+      sfxBtn.classList.toggle('active-sfx', !sfx.muted);
+
+      const dayTasks = state.tasks.filter(t => isTaskVisibleOnDate(t, selectedDateKey));
+      const doneCount = dayTasks.filter(t => t.completed && isToday).length;
+      document.getElementById('doneCounter').textContent = isToday
+        ? `${doneCount} / ${dayTasks.length} Quests`
+        : `${dayTasks.length} Scheduled`;
+      document.getElementById('realDateLabel').textContent = isToday
+        ? `TODAY · ${formatDisplayDate(selectedDateKey)}`
+        : `PREVIEW · ${formatDisplayDate(selectedDateKey)}`;
+
+      const weekStrip = document.getElementById('weekStrip');
+      weekStrip.innerHTML = '';
+      const shortDays = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+      for (let i = 0; i < 7; i++) {
+        const dt = new Date();
+        dt.setDate(dt.getDate() + i);
+        const k = getLocalDateKey(dt);
+        const cellTasks = state.tasks.filter(t => isTaskVisibleOnDate(t, k));
+        const allCleared = cellTasks.length > 0 && k === realToday && cellTasks.every(t => t.completed);
+
+        const cell = document.createElement('div');
+        cell.className = `day-cell ${k === selectedDateKey ? 'selected' : ''} ${k === realToday ? 'is-today' : ''}`;
+        cell.innerHTML = `
+          <span class="day-name">${shortDays[dt.getDay()]}</span>
+          <span style="font-size:12px;">${dt.getDate()}</span>
+          <span class="day-dot ${allCleared ? 'cleared' : cellTasks.length ? 'has-tasks' : ''}"></span>
+        `;
+        cell.onclick = () => {
+          sfx.cursor();
+          selectedDateKey = k;
+          renderAll();
+        };
+        weekStrip.appendChild(cell);
+      }
+
+      ['top3', 'queue', 'quick'].forEach(tier => {
+        const container = document.getElementById(`list-${tier}`);
+        const items = dayTasks.filter(t => t.tier === tier);
+        if (tier === 'top3') {
+          document.getElementById('top3Count').textContent = `${items.length} / 3`;
+        } else {
+          document.getElementById(`${tier}Count`).textContent = `${items.length}`;
+        }
+
+        if (items.length === 0) {
+          container.innerHTML = `<div class="empty-slot">No Materia equipped in this slot.</div>`;
+          return;
+        }
+
+        container.innerHTML = '';
+        items.forEach(task => {
+          const isRecurring = Array.isArray(task.days) && task.days.length > 0;
+          const row = document.createElement('div');
+          row.className = `quest-item ${isToday && task.completed ? 'completed' : ''}`;
+
+          const checkBtn = document.createElement('button');
+          checkBtn.type = 'button';
+          checkBtn.className = 'materia-check';
+          checkBtn.dataset.tier = task.tier;
+          checkBtn.onclick = (e) => toggleTaskComplete(task.id, e);
+
+          const body = document.createElement('div');
+          body.className = 'quest-body';
+          body.innerHTML = `
+            <div class="quest-text">${escapeHtml(task.title)}</div>
+            <div class="quest-tags">
+              ${isRecurring ? `<span class="sched-badge">↻ ${formatDaysLabel(task.days)}</span>` : ''}
+              <span class="exp-badge">+${TIER_REWARDS[task.tier].exp} EXP</span>
+            </div>
+          `;
+
+          const actions = document.createElement('div');
+          actions.className = 'item-actions';
+
+          if (task.tier !== 'top3') {
+            const upBtn = document.createElement('button');
+            upBtn.className = 'icon-btn';
+            upBtn.title = 'Promote to Top 3';
+            upBtn.textContent = '▲';
+            upBtn.onclick = () => promoteToTop3(task.id);
+            actions.appendChild(upBtn);
+          }
+
+          const editBtn = document.createElement('button');
+          editBtn.className = 'icon-btn';
+          editBtn.title = 'Edit Quest';
+          editBtn.textContent = '✎';
+          editBtn.onclick = () => openEditModal(task.id);
+          actions.appendChild(editBtn);
+
+          row.appendChild(checkBtn);
+          row.appendChild(body);
+          row.appendChild(actions);
+          container.appendChild(row);
+        });
+      });
+
+      const routines = state.tasks.filter(t => Array.isArray(t.days) && t.days.length > 0);
+      const activeRoutines = routines.filter(t => t.enabled !== false);
+      document.getElementById('routinesCount').textContent = `${activeRoutines.length} Active`;
+      const routinesList = document.getElementById('routinesList');
+      if (routines.length === 0) {
+        routinesList.innerHTML = `<div class="empty-slot">No recurring Materia alarms set yet. Use "↻ Once ▾" above to schedule daily or weekday routines.</div>`;
+      } else {
+        routinesList.innerHTML = '';
+        routines.forEach(task => {
+          const orbClass = task.tier === 'top3' ? 'orb-red' : task.tier === 'queue' ? 'orb-green' : 'orb-yellow';
+          const row = document.createElement('div');
+          row.className = 'quest-item';
+          row.innerHTML = `
+            <span class="orb ${orbClass}"></span>
+            <div class="quest-body">
+              <div class="quest-text">${escapeHtml(task.title)}</div>
+              <div class="quest-tags">
+                <span class="sched-badge">↻ ${formatDaysLabel(task.days)}</span>
+              </div>
+            </div>
+          `;
+          const editBtn = document.createElement('button');
+          editBtn.className = 'icon-btn';
+          editBtn.textContent = '✎';
+          editBtn.onclick = () => openEditModal(task.id);
+
+          const sw = document.createElement('div');
+          sw.className = `alarm-switch ${task.enabled !== false ? 'on' : ''}`;
+          sw.onclick = () => {
+            const nextState = task.enabled === false ? true : false;
+            if (nextState) sfx.cursor();
+            else sfx.cancel();
+            task.enabled = nextState;
+            saveState();
+            renderAll();
+          };
+
+          row.appendChild(editBtn);
+          row.appendChild(sw);
+          routinesList.appendChild(row);
+        });
+      }
+    }
+
+    function addQuest() {
+      const input = document.getElementById('questInput');
+      const title = input.value.trim();
+      if (!title) {
+        sfx.error();
+        input.focus();
+        return;
+      }
+
+      if (newTier === 'top3') {
+        const currentTop3 = state.tasks.filter(t => t.tier === 'top3' && isTaskVisibleOnDate(t, getLocalDateKey()));
+        if (currentTop3.length >= 3) {
+          sfx.error();
+          showToast('SUMMON SLOTS FULL (MAX 3) · DEMOTE ONE FIRST');
+          return;
+        }
+      }
+
+      state.tasks.unshift({
+        id: 'q_' + Date.now() + Math.random().toString(36).slice(2, 6),
+        title,
+        tier: newTier,
+        days: [...newDays],
+        enabled: true,
+        completed: false
+      });
+
+      sfx.equip();
+      input.value = '';
+      saveState();
+      renderAll();
+    }
+
+    function toggleTaskComplete(id, event) {
+      const realToday = getLocalDateKey();
+      if (selectedDateKey !== realToday) {
+        sfx.error();
+        showToast('SWITCH TO TODAY TO COMPLETE QUESTS');
+        return;
+      }
+
+      const task = state.tasks.find(t => t.id === id);
+      if (!task) return;
+
+      const prevLvl = getLevelStats(state.exp).level;
+      const reward = TIER_REWARDS[task.tier];
+
+      if (!task.completed) {
+        task.completed = true;
+        state.exp += reward.exp;
+        state.limit = Math.min(100, state.limit + reward.limit);
+        sfx.complete(task.tier);
+
+        if (event) {
+          spawnFloatingExp(event.clientX, event.clientY, `+${reward.exp} EXP`);
+        }
+
+        const newLvl = getLevelStats(state.exp).level;
+        if (newLvl > prevLvl) {
+          setTimeout(() => {
+            sfx.fanfare();
+            triggerScreenFlash();
+            showToast(`★ LEVEL UP! REACHED LV ${newLvl} ★`);
+          }, 260);
+        }
+      } else {
+        task.completed = false;
+        state.exp = Math.max(0, state.exp - reward.exp);
+        state.limit = Math.max(0, state.limit - reward.limit);
+        sfx.cancel();
+      }
+
+      saveState();
+      renderAll();
+    }
+
+    function promoteToTop3(id) {
+      const currentTop3 = state.tasks.filter(t => t.tier === 'top3' && isTaskVisibleOnDate(t, getLocalDateKey()));
+      if (currentTop3.length >= 3) {
+        sfx.error();
+        showToast('SUMMON SLOTS FULL (MAX 3)');
+        return;
+      }
+      const task = state.tasks.find(t => t.id === id);
+      if (task) {
+        task.tier = 'top3';
+        sfx.equip();
+        saveState();
+        renderAll();
+      }
+    }
+
+    function openEditModal(id) {
+      const task = state.tasks.find(t => t.id === id);
+      if (!task) return;
+      sfx.cursor();
+      editingId = id;
+      editTier = task.tier;
+      editDays = Array.isArray(task.days) ? [...task.days] : [];
+
+      document.getElementById('editTitleInput').value = task.title;
+      syncTierPills('editTierSelector', editTier);
+      syncDayPills('editDaysRow', editDays);
+      document.getElementById('editModal').classList.add('open');
+    }
+
+    function syncTierPills(containerId, activeTier) {
+      document.querySelectorAll(`#${containerId} .tier-pill`).forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tier === activeTier);
+      });
+    }
+
+    function syncDayPills(containerId, daysArr) {
+      document.querySelectorAll(`#${containerId} .day-pill`).forEach(btn => {
+        const d = Number(btn.dataset.day);
+        btn.classList.toggle('active', daysArr.includes(d));
+      });
+    }
+
+    function updateNewRepeatLabel() {
+      document.getElementById('repeatToggleBtn').textContent = `↻ ${formatDaysLabel(newDays)} ▾`;
+      const key = [...newDays].sort((a, b) => a - b).join(',');
+      document.querySelectorAll('.preset-chip').forEach(ch => {
+        const p = ch.dataset.preset;
+        const match =
+          (p === 'once' && key === '') ||
+          (p === 'daily' && key === '0,1,2,3,4,5,6') ||
+          (p === 'weekdays' && key === '1,2,3,4,5') ||
+          (p === 'weekends' && key === '0,6');
+        ch.classList.toggle('active', match);
+      });
+    }
+
+    document.getElementById('addQuestBtn').onclick = addQuest;
+    document.getElementById('questInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') addQuest();
+    });
+
+    document.querySelectorAll('#tierSelector .tier-pill').forEach(btn => {
+      btn.onclick = () => {
+        sfx.cursor();
+        newTier = btn.dataset.tier;
+        syncTierPills('tierSelector', newTier);
+      };
+    });
+
+    document.getElementById('repeatToggleBtn').onclick = () => {
+      sfx.cursor();
+      document.getElementById('alarmDrawer').classList.toggle('open');
+    };
+
+    document.querySelectorAll('.preset-chip').forEach(btn => {
+      btn.onclick = () => {
+        sfx.cursor();
+        const p = btn.dataset.preset;
+        if (p === 'once') newDays = [];
+        else if (p === 'daily') newDays = [0, 1, 2, 3, 4, 5, 6];
+        else if (p === 'weekdays') newDays = [1, 2, 3, 4, 5];
+        else if (p === 'weekends') newDays = [0, 6];
+        syncDayPills('newDaysRow', newDays);
+        updateNewRepeatLabel();
+      };
+    });
+
+    document.querySelectorAll('#newDaysRow .day-pill').forEach(btn => {
+      btn.onclick = () => {
+        sfx.cursor();
+        const d = Number(btn.dataset.day);
+        if (newDays.includes(d)) newDays = newDays.filter(x => x !== d);
+        else newDays.push(d);
+        syncDayPills('newDaysRow', newDays);
+        updateNewRepeatLabel();
+      };
+    });
+
+    document.querySelectorAll('.nav-tab').forEach(tab => {
+      tab.onclick = () => {
+        sfx.cursor();
+        activeTab = tab.dataset.tab;
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t === tab));
+        document.getElementById('todayView').classList.toggle('hidden', activeTab !== 'today');
+        document.getElementById('routinesView').classList.toggle('hidden', activeTab !== 'routines');
+      };
+    });
+
+    document.getElementById('sfxToggleBtn').onclick = () => {
+      sfx.muted = !sfx.muted;
+      try {
+        localStorage.setItem('midgar_muted', sfx.muted ? '1' : '0');
+      } catch (e) {}
+      if (!sfx.muted) sfx.cursor();
+      renderAll();
+    };
+
+    document.getElementById('limitBreakBtn').onclick = () => {
+      sfx.fanfare();
+      triggerScreenFlash();
+      state.limit = 0;
+      state.exp += 250;
+      saveState();
+      renderAll();
+      showToast('⚡ OMNISLASH UNLEASHED! +250 BONUS EXP ⚡');
+    };
+
+    document.querySelectorAll('#editTierSelector .tier-pill').forEach(btn => {
+      btn.onclick = () => {
+        sfx.cursor();
+        editTier = btn.dataset.tier;
+        syncTierPills('editTierSelector', editTier);
+      };
+    });
+
+    document.querySelectorAll('#editDaysRow .day-pill').forEach(btn => {
+      btn.onclick = () => {
+        sfx.cursor();
+        const d = Number(btn.dataset.day);
+        if (editDays.includes(d)) editDays = editDays.filter(x => x !== d);
+        else editDays.push(d);
+        syncDayPills('editDaysRow', editDays);
+      };
+    });
+
+    document.getElementById('saveEditBtn').onclick = () => {
+      const title = document.getElementById('editTitleInput').value.trim();
+      if (!title) return;
+      const task = state.tasks.find(t => t.id === editingId);
+      if (task) {
+        task.title = title;
+        task.tier = editTier;
+        task.days = [...editDays];
+        sfx.equip();
+        saveState();
+        renderAll();
+      }
+      document.getElementById('editModal').classList.remove('open');
+    };
+
+    document.getElementById('deleteQuestBtn').onclick = () => {
+      state.tasks = state.tasks.filter(t => t.id !== editingId);
+      sfx.cancel();
+      saveState();
+      renderAll();
+      document.getElementById('editModal').classList.remove('open');
+    };
+
+    document.getElementById('closeEditBtn').onclick = () => {
+      sfx.cancel();
+      document.getElementById('editModal').classList.remove('open');
+    };
+
+    document.getElementById('openSaveBtn').onclick = () => {
+      sfx.cursor();
+      document.getElementById('saveModal').classList.add('open');
+    };
+
+    document.getElementById('closeSaveBtn').onclick = () => {
+      sfx.cancel();
+      document.getElementById('saveModal').classList.remove('open');
+    };
+
+    document.getElementById('exportJsonBtn').onclick = () => {
+      sfx.equip();
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `midgar-focus-save-${getLocalDateKey()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('💎 SAVE FILE EXPORTED');
+    };
+
+    document.getElementById('importJsonBtn').onclick = () => {
+      sfx.cursor();
+      document.getElementById('importFileInput').click();
+    };
+
+    document.getElementById('importFileInput').onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (!Array.isArray(imported.tasks)) throw new Error('Invalid format');
+          state = {
+            lastActiveDate: imported.lastActiveDate || getLocalDateKey(),
+            exp: Number(imported.exp) || 0,
+            limit: Number(imported.limit) || 0,
+            tasks: imported.tasks
+          };
+          saveState();
+          renderAll();
+          sfx.fanfare();
+          document.getElementById('saveModal').classList.remove('open');
+          showToast('💎 SAVE CRYSTAL RESTORED');
+        } catch (err) {
+          sfx.error();
+          showToast('INVALID SAVE FILE');
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    ['editModal', 'saveModal'].forEach(modalId => {
+      document.getElementById(modalId).addEventListener('click', (e) => {
+        if (e.target.id === modalId) {
+          sfx.cancel();
+          document.getElementById(modalId).classList.remove('open');
+        }
+      });
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) renderAll();
+    });
+    setInterval(renderAll, 30000);
+
+    renderAll();
+  </script>
+</body>
+</html>
